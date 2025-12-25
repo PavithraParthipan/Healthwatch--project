@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>HealthWatch - Elderly Fall Detection</title>
+
+  <style>
+    :root{
+      --primary:#1b6ca8;
+      --shadow:0 10px 30px rgba(0,0,0,0.18);
+    }
+
+    body{
+      margin:0;
+      padding:30px;
+      font-family:"Poppins",sans-serif;
+      background:linear-gradient(135deg,#4facfe,#00f2fe);
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;
+    }
+
+    .dashboard{
+      width:100%;
+      max-width:1200px;
+      background:rgba(255,255,255,0.28);
+      backdrop-filter:blur(14px);
+      border-radius:34px;
+      padding:40px;
+      box-shadow:var(--shadow);
+    }
+
+    .title{
+      font-size:48px;
+      font-weight:800;
+      text-align:center;
+      color:#124d84;
+      margin-bottom:35px;
+      letter-spacing:1px;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 2fr;
+      gap:30px;
+    }
+
+    @media(max-width:900px){
+      .grid{grid-template-columns:1fr;}
+    }
+
+    .panel{
+      background:rgba(255,255,255,0.45);
+      border-radius:28px;
+      padding:26px;
+      box-shadow:var(--shadow);
+    }
+
+    .hidden{ display:none; }
+
+    /* ---------- LEFT: ELDERS LIST ---------- */
+    .panel h3{
+      margin-top:0;
+      margin-bottom:16px;
+      font-size:20px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+
+    .no-elder-msg{
+      font-size:14px;
+      color:#444;
+      margin-bottom:12px;
+    }
+
+    .elder-list{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-bottom:16px;
+      max-height:260px;
+      overflow-y:auto;
+    }
+
+    .elder-card{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      background:white;
+      padding:12px 14px;
+      border-radius:18px;
+      box-shadow:0 4px 12px rgba(0,0,0,0.12);
+      cursor:pointer;
+      transition:0.2s ease;
+    }
+
+    .elder-card:hover{
+      transform:translateY(-2px);
+      box-shadow:0 8px 18px rgba(0,0,0,0.2);
+    }
+
+    .elder-card.active{
+      border:2px solid #1b6ca8;
+      box-shadow:0 0 0 2px rgba(27,108,168,0.15);
+      background:#e8f3ff;
+    }
+
+    .elder-icon{
+      width:40px;
+      height:40px;
+      border-radius:50%;
+      background:linear-gradient(135deg,#4facfe,#00f2fe);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:white;
+      font-weight:700;
+      font-size:18px;
+    }
+
+    .elder-name{
+      font-weight:600;
+      font-size:16px;
+    }
+
+    .elder-age{
+      font-size:13px;
+      color:#555;
+    }
+
+    .add-btn{
+      width:100%;
+      padding:14px;
+      border-radius:18px;
+      border:none;
+      background:linear-gradient(135deg,#1b6ca8,#4facfe);
+      color:white;
+      font-size:15px;
+      font-weight:600;
+      cursor:pointer;
+      box-shadow:0 6px 18px rgba(0,0,0,0.3);
+      margin-top:4px;
+    }
+
+    /* ---------- RIGHT: VITAL CARDS ---------- */
+    .header-row{
+      display:flex;
+      justify-content:space-between;
+      align-items:baseline;
+      gap:10px;
+    }
+
+    .monitor-label{
+      font-size:14px;
+      color:#333;
+      font-weight:500;
+    }
+
+    .monitor-name{
+      font-weight:700;
+    }
+
+    .vital{
+      background:white;
+      border-radius:28px;
+      padding:24px;
+      margin-bottom:20px;
+      box-shadow:0 8px 22px rgba(0,0,0,0.16);
+    }
+
+    .vital-label{
+      color:#666;
+      font-size:14px;
+      margin-bottom:6px;
+    }
+
+    .vital-value{
+      font-size:38px;
+      font-weight:700;
+    }
+
+    .motion{
+      font-size:18px;
+      font-weight:600;
+    }
+
+    /* ---------- STATUS ---------- */
+    .status-bar{
+      margin-top:24px;
+      border-radius:28px;
+      padding:18px;
+      font-size:20px;
+      font-weight:800;
+      text-align:center;
+      box-shadow:0 8px 22px rgba(0,0,0,0.18);
+    }
+
+    .normal{
+      background:#e6fbeb;
+      color:#148c39;
+    }
+
+    .fall{
+      background:#ffe2e2;
+      color:#c91919;
+      animation:pulse 1.2s infinite alternate;
+    }
+
+    @keyframes pulse{
+      from{box-shadow:0 0 10px rgba(255,0,0,0.4);}
+      to{box-shadow:0 0 22px rgba(255,0,0,0.9);}
+    }
+  </style>
+</head>
+
+<body>
+<div class="dashboard">
+
+  <div class="title">HealthWatch</div>
+
+  <div class="grid">
+
+    <!-- LEFT PANEL: MEMBERS FEATURE -->
+    <div class="panel">
+      <h3>👥 Elders (this session)</h3>
+
+      <div id="noElderMsg" class="no-elder-msg">
+        No elders added. Click below to add.
+      </div>
+
+      <div id="elderList" class="elder-list">
+        <!-- session members will appear here -->
+      </div>
+
+      <button class="add-btn" onclick="addElder()">+ Add Elder</button>
+    </div>
+
+    <!-- RIGHT PANEL: VITALS -->
+    <div class="panel hidden" id="vitalPanel">
+      <div class="header-row">
+        <h3>📊 Vital Signs</h3>
+        <div class="monitor-label hidden" id="monitorLabel">
+          Monitoring: <span class="monitor-name" id="monitorName"></span>
+        </div>
+      </div>
+
+      <div class="vital">
+        <div class="vital-label">Heart Rate (MAX30102)</div>
+        <div class="vital-value"><span id="hr">0</span> BPM</div>
+      </div>
+
+      <div class="vital">
+        <div class="vital-label">SpO₂ (MAX30102)</div>
+        <div class="vital-value"><span id="spo2">0</span>%</div>
+      </div>
+
+      <div class="vital">
+        <div class="vital-label">Motion (MPU6050)</div>
+        <div class="motion">
+          ax <span id="ax">0</span> |
+          ay <span id="ay">0</span> |
+          az <span id="az">0</span>
+        </div>
+      </div>
+
+      <div id="statusBar" class="status-bar normal">
+        ✅ Normal Activity
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let elders = [];        // session-only list
+let activeIndex = -1;   // which elder is being monitored
+
+function addElder(){
+  const name = prompt("Enter Elder Name:");
+  const age  = prompt("Enter Age:");
+  if(!name || !age) return;
+
+  elders.push({name, age});
+  if(activeIndex === -1){
+    activeIndex = 0; // first elder becomes active by default
+  }
+
+  renderElders();
+  updateActiveDisplay();
+  document.getElementById("vitalPanel").classList.remove("hidden");
+}
+
+function renderElders(){
+  const list = document.getElementById("elderList");
+  const msg  = document.getElementById("noElderMsg");
+  list.innerHTML = "";
+
+  if(elders.length === 0){
+    msg.classList.remove("hidden");
+    document.getElementById("vitalPanel").classList.add("hidden");
+    activeIndex = -1;
+    return;
+  }else{
+    msg.classList.remove("hidden");
+    msg.innerText = "Click a card to choose the active elder.";
+  }
+
+  elders.forEach((e, idx) => {
+    const isActive = (idx === activeIndex);
+    list.innerHTML += `
+      <div class="elder-card ${isActive ? 'active' : ''}" onclick="setActiveElder(${idx})">
+        <div class="elder-icon">${e.name.charAt(0).toUpperCase()}</div>
+        <div>
+          <div class="elder-name">${e.name}</div>
+          <div class="elder-age">${e.age} years</div>
+        </div>
+      </div>
+    `;
+  });
+}
+
+function setActiveElder(index){
+  activeIndex = index;
+  renderElders();
+  updateActiveDisplay();
+}
+
+function updateActiveDisplay(){
+  const label = document.getElementById("monitorLabel");
+  const nameSpan = document.getElementById("monitorName");
+
+  if(activeIndex === -1 || !elders[activeIndex]){
+    label.classList.add("hidden");
+    nameSpan.innerText = "";
+    return;
+  }
+
+  const e = elders[activeIndex];
+  label.classList.remove("hidden");
+  nameSpan.innerText = `${e.name} (${e.age} yrs)`;
+}
+
+/* -------- FETCH LIVE DATA -------- */
+function updateData(){
+  if(activeIndex === -1) return; // no active elder => do nothing
+
+  fetch("/data")
+    .then(res => res.json())
+    .then(d => {
+      document.getElementById("hr").innerText   = d.hr;
+      document.getElementById("spo2").innerText = d.spo2;
+      document.getElementById("ax").innerText   = d.ax;
+      document.getElementById("ay").innerText   = d.ay;
+      document.getElementById("az").innerText   = d.az;
+
+      const bar = document.getElementById("statusBar");
+      if(d.status === "Fall Detected"){
+        bar.className = "status-bar fall";
+        bar.innerText = "⚠ FALL DETECTED";
+      }else{
+        bar.className = "status-bar normal";
+        bar.innerText = "✅ Normal Activity";
+      }
+    });
+}
+
+// Poll backend every 2 seconds
+setInterval(updateData, 2000);
+</script>
+
+</body>
+</html>
